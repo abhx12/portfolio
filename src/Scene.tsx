@@ -1,4 +1,5 @@
-﻿import React, { useMemo, useRef, useEffect } from "react";
+import { Chess, Football } from "./Discoveries";
+import React, { useMemo, useRef, useEffect } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { AdaptiveDpr } from "@react-three/drei";
 import * as T from "three";
@@ -40,6 +41,7 @@ function surface() {
   return tex;
 }
 function World({ journey, skill, egg, start, fail }: Props) {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const { size, gl, invalidate } = useThree(),
     aspect = size.width / size.height,
     mobile = aspect < 1.1;
@@ -49,7 +51,7 @@ function World({ journey, skill, egg, start, fail }: Props) {
   );
   const mesh = useRef<T.InstancedMesh>(null!),
     sun = useRef<T.DirectionalLight>(null!),
-    ball = useRef<T.Mesh>(null!),
+    ball = useRef<T.Group>(null!),
     light = useRef<T.PointLight>(null!);
   const hovered = useRef(-1),
     since = useRef(0);
@@ -107,7 +109,7 @@ function World({ journey, skill, egg, start, fail }: Props) {
     const ease = clamp((t - 0.22) * 1.6),
       blend = ease * ease * (3 - 2 * ease);
     const width = T.MathUtils.lerp(
-      Math.max(mobile ? 45 : 80, (mobile ? 39 : 37) * aspect),
+      Math.max(mobile ? 62 : 84, (mobile ? 39 : 37) * aspect),
       mobile ? 26 : Math.max(46, 29 * aspect),
       blend,
     );
@@ -136,11 +138,13 @@ function World({ journey, skill, egg, start, fail }: Props) {
     lamp.target.position.set(0, 0, t * step);
     lamp.target.updateMatrixWorld();
     const elapsed = (performance.now() - since.current) / 1000;
-    if (egg.id > 0 && elapsed < 2.3) invalidate();
-    const u = clamp((elapsed - 0.48) / 1.6);
+
+    if (!still && egg.id > 0 && elapsed < 2.7) invalidate();
+    const u = still ? 1 : clamp((elapsed - (egg.id === 1 ? 0.82 : 0.48)) / 1.6);
+    const roll = still ? 1 : clamp(elapsed / 0.82);
     ball.current.visible = egg.id === 1;
-    ball.current.position.set(-10 + 6 * clamp(elapsed / 0.48), 1, 588);
-    ball.current.rotation.z = -6 * clamp(elapsed / 0.48);
+    ball.current.position.set(-10.3 + 4.05 * roll + u * 0.4, 2, 588);
+    ball.current.rotation.z = -(4.05 * roll + u * 0.4) / 2;
     light.current.intensity = egg.id === 2 && u < 1 ? 24 : 0;
     const { dummy, color } = resources;
     let count = 0;
@@ -164,7 +168,13 @@ function World({ journey, skill, egg, start, fail }: Props) {
       dummy.rotateX(tilt);
       dummy.translateZ(-0.18 * s);
       dummy.translateY(s);
-      dummy.scale.setScalar(s * (hovered.current === i ? 1.08 : 1));
+      dummy.scale.setScalar(
+        (mobile && t < 0.35 && p.z > 35
+          ? T.MathUtils.smoothstep(t, 0.12, 0.35)
+          : 1) *
+          s *
+          (hovered.current === i ? 1.08 : 1),
+      );
       dummy.updateMatrix();
       const mint =
         kind === "first" ||
@@ -178,8 +188,8 @@ function World({ journey, skill, egg, start, fail }: Props) {
       mesh.current.setColorAt(
         count,
         color
-          .set(mint ? "#58ffa1" : "#ffefd5")
-          .multiplyScalar(kind === "first" ? 2.7 : 1),
+          .set(kind === "first" ? "#08ff80" : mint ? "#58ffa1" : "#ffefd5")
+          .multiplyScalar(kind === "first" ? 1.7 : 1),
       );
       mesh.current.userData[count++] = i;
     }
@@ -241,32 +251,17 @@ function World({ journey, skill, egg, start, fail }: Props) {
           metalness={0.045}
         />
       </instancedMesh>
-      <mesh ref={ball}>
-        <icosahedronGeometry args={[1, 1]} />
-        <meshStandardMaterial color="ivory" flatShading />
-        <mesh>
-          <icosahedronGeometry args={[1.005, 0]} />
-          <meshBasicMaterial color="#031e17" wireframe />
-        </mesh>
-      </mesh>
+      <group ref={ball} scale={2}>
+        <Football />
+      </group>
       <pointLight ref={light} color="#72f5ab" distance={9} />
-      {egg.id === 0 &&
-        Array.from({ length: 64 }, (_, i) => (
-          <mesh
-            key={i}
-            rotation-x={-Math.PI / 2}
-            position={[
-              ((i % 8) - 3.5) * 1.5,
-              0.01,
-              588 + (Math.floor(i / 8) - 3.5) * 1.5,
-            ]}
-          >
-            <planeGeometry args={[1.5, 1.5]} />
-            <meshStandardMaterial
-              color={(i + Math.floor(i / 8)) % 2 ? "#ecdcc7" : "#062d23"}
-            />
-          </mesh>
-        ))}
+      {egg.id === 0 && (
+        <Chess
+          scale={mobile ? Math.min(0.94, 0.435 / aspect) : 1}
+          turn={egg}
+          still={still}
+        />
+      )}
     </>
   );
 }

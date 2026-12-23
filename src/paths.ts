@@ -1,4 +1,4 @@
-﻿import { CatmullRomCurve3, Vector3 } from "three";
+import { CatmullRomCurve3, Vector3 } from "three";
 type Point = [number, number];
 const letters: Record<string, string> = {
   J: "07 08 19 39 48.6 57 50|50 20",
@@ -53,39 +53,41 @@ export function paths(mobile: boolean, egg: number, aspect: number) {
     }
   }
   const height =
-    Math.max(mobile ? 45 : 80, (mobile ? 39 : 37) * aspect) / aspect;
+    Math.max(mobile ? 62 : 84, (mobile ? 39 : 37) * aspect) / aspect;
   const top = mobile
-    ? (-height * 0.12) / 0.83 - 9.5
+    ? (-height * 0.13) / 0.83 - 13
     : (-height * 0.13) / 0.83 - 3.7;
   const start: Point = mobile
-    ? [-19, top + 1]
+    ? [-24, top + 1]
     : [-25, Math.min(23, height * 0.44)];
   line(
     mobile
-      ? [start, [-20, top + 4], [-18, top + 7]]
-      : [start, [-32, 15], [-36, 8], [-36.5, 2], [-35.7, top + 7]],
+      ? [start, [-20, top + 7], [-15, top + 11], [-10, top + 10]]
+      : [start, [-33, 15], [-38, 8], [-39, 2], [-37.5, top + 7]],
     0,
     0.115,
-    mobile ? 1.25 : 2.05,
+    mobile ? 1.7 : 2.05,
     -1,
     "first",
   );
   let index = 0;
   for (const [row, word] of (mobile
-    ? ["JRABH", "ISHEK"]
+    ? ["JR", "ABHISHEK"]
     : ["JRABHISHEK"]
   ).entries()) {
     for (const [j, c] of [...word].entries()) {
-      const x = (j - (word.length - 1) / 2) * 7.1 - 2.5;
+      const scale = mobile && row === 0 ? 1.45 : 1;
+      const gap = mobile ? 0 : j < 2 ? -2 : 2;
+      const x = ((j - (word.length - 1) / 2) * 7.1 - 2.5) * scale + gap;
       for (const stroke of letters[c].split("|")) {
         const pts = stroke.split(" ").map((t) => {
           const a = t === "4.60.6" ? "4.6" : t.match(/^\d(?:\.\d)?/)![0];
           return [
-            x + Number(a),
-            top + row * 12 + Number(t.slice(a.length)),
+            x + Number(a) * scale,
+            top + row * 18 + Number(t.slice(a.length)) * scale,
           ] as Point;
         });
-        line(pts, 0.12 + index * 0.039, 0.045, 1, -1, "letter");
+        line(pts, 0.12 + index * 0.039, 0.045, scale, -1, "letter");
       }
       index++;
     }
@@ -97,9 +99,9 @@ export function paths(mobile: boolean, egg: number, aspect: number) {
     ]);
   line(
     [
-      mobile ? [17, top + 21] : [35, top + 9],
-      mobile ? [26, 19] : [38, 20],
-      mobile ? [27, 50] : [19, 37],
+      mobile ? [28, top + 27] : [37, top + 9],
+      mobile ? [35, 26] : [38, 20],
+      mobile ? [36, 66] : [19, 37],
       [-3, 51],
       [-11, 73],
       [0, 75],
@@ -218,7 +220,7 @@ export function paths(mobile: boolean, egg: number, aspect: number) {
       -1,
       "egg",
     );
-  else line(arc(0, 588, 9), 6.85, 0.45);
+  else if (egg !== 0) line(arc(0, 588, 9), 6.85, 0.45);
   for (let i = -1; i <= 1; i++)
     line(
       [

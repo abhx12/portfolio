@@ -1,4 +1,4 @@
-﻿import React, { lazy, Suspense, useEffect, useState } from "react";
+import React, { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowDown,
@@ -21,6 +21,7 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/space-grotesk";
 import "@fontsource/ibm-plex-mono/latin-400.css";
 import "./style.css";
+import { Mail, Phone, FileText, PanelsTopLeft, GitBranch } from "lucide-react";
 import { person as p, projects, bio, skills, interests, chess } from "./data";
 gsap.registerPlugin(ScrollTrigger);
 const Scene = lazy(() => import("./Scene"));
@@ -49,7 +50,8 @@ function go(i: number, replay = false) {
 }
 function Resume() {
   return (
-    <a className="pill" href={p.resume} target="_blank" rel="noopener">
+    <a className="pill resume" href={p.resume} target="_blank" rel="noopener">
+      <FileText />
       View Résumé <ArrowUpRight />
     </a>
   );
@@ -148,7 +150,8 @@ function Hero() {
           >
             Start the chain <ArrowDown />
           </button>
-          <button onClick={() => go(3)}>
+          <button className="pill projects-link" onClick={() => go(3)}>
+            <PanelsTopLeft />
             View Projects <ArrowUpRight />
           </button>
           <Resume />
@@ -170,8 +173,13 @@ function Project({ i }: { i: number }) {
       <h2>{name}</h2>
       <strong>{category}</strong>
       <p>{text}</p>
-      <p className="stack">{stack}</p>
+      <p className="stack">
+        {stack.split(", ").map((item) => (
+          <span key={item}>{item}</span>
+        ))}
+      </p>
       <a className="primary pill" href={url} target="_blank" rel="noopener">
+        <GitBranch />
         View GitHub <ArrowUpRight />
       </a>
       <div className="controls">
@@ -217,26 +225,43 @@ function Contact() {
   return (
     <>
       <small>06 / Contact</small>
-      <h2>Let's build something together.</h2>
+      <h2>
+        Let's build something <em>together.</em>
+      </h2>
       <p>
         {p.availability} Have an idea, a challenge or an opportunity? I'd love
         to hear from you.
       </p>
-      <div className="links">
-        <a href={"mailto:" + p.email}>{p.email}</a>
-        <button onClick={copy}>
-          <Copy /> Copy Email
-        </button>
-        <span role="status">{msg}</span>
-        <a href="tel:+919003084439">{p.phone}</a>
-        <a href={p.github}>
+      <div className="contact-grid">
+        <div className="email-row">
+          <a href={"mailto:" + p.email}>
+            <Mail />
+            {p.email}
+          </a>
+          <button onClick={copy} aria-label="Copy Email" title="Copy Email">
+            <Copy />
+            <span>Copy Email</span>
+          </button>
+          <output role="status">{msg}</output>
+        </div>
+        <a href={"tel:" + p.phone.replaceAll(" ", "")}>
+          <Phone />
+          {p.phone}
+        </a>
+        <a href={p.github} target="_blank" rel="noopener">
+          <GitBranch />
           GitHub <ArrowUpRight />
         </a>
-        <a href={p.linkedin}>
-          LinkedIn <ArrowUpRight />
+        <a
+          className="linkedin"
+          href={p.linkedin}
+          target="_blank"
+          rel="noopener"
+        >
+          <b aria-hidden="true">in</b>LinkedIn <ArrowUpRight />
         </a>
       </div>
-      <div className="links">
+      <div className="links documents">
         <Resume />
         <a download href={p.resume}>
           <Download /> Download Résumé
@@ -390,7 +415,10 @@ function App() {
           </button>
         ))}
       </div>
-      <p aria-live="polite">{(simple || egg.id === 0) && chess}</p>
+      <p aria-live="polite">
+        {egg.id === 0 && <strong className="move">1. e4 </strong>}
+        {(simple || egg.id === 0) && chess}
+      </p>
     </>,
     <Contact />,
   ];
